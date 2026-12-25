@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hihu</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; overflow:hidden; font-family:"Comic Sans MS","Chalkboard SE",cursive; }
+  body { background:#ffe45c; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4vh; user-select:none; touch-action:manipulation; transition:background .5s; }
+
+  h1 { font-size:clamp(90px,28vw,340px); line-height:1; display:flex; cursor:pointer; }
+  h1 span { display:inline-block; color:#ff3d7f; -webkit-text-stroke:3px #222; text-shadow:8px 8px 0 #222; animation:joget 1s ease-in-out infinite; }
+  h1 span:nth-child(2){ color:#2ec4ff; animation-delay:.1s }
+  h1 span:nth-child(3){ color:#7bd83b; animation-delay:.2s }
+  h1 span:nth-child(4){ color:#a66bff; animation-delay:.3s }
+  h1.penyet { animation:penyet .5s; }
+  @keyframes joget { 0%,100%{transform:translateY(0) rotate(-6deg)} 50%{transform:translateY(-30px) rotate(8deg) scale(1.05,.95)} }
+  @keyframes penyet { 30%{transform:scale(1.3,.6)} 60%{transform:scale(.8,1.2)} }
+
+  #pesan { font-size:clamp(18px,4vw,28px); text-align:center; padding:0 16px; color:#222; }
+  #tombol { font:inherit; font-size:24px; font-weight:bold; padding:14px 30px; border:4px solid #222; border-radius:50px; background:#fff; box-shadow:5px 5px 0 #222; cursor:pointer; white-space:nowrap; z-index:5; }
+  #tombol.kabur { position:fixed; transition:left .18s, top .18s; }
+
+  /* JUMPSCARE */
+  #kaget { position:fixed; inset:0; background:#000; display:none; flex-direction:column; align-items:center; justify-content:center; z-index:10; }
+  #kaget.aktif { display:flex; animation:getar .08s linear infinite; }
+  #kaget svg { width:115vmin; height:115vmin; animation:nyosor 1.8s cubic-bezier(.1,1.6,.3,1) both; }
+  #kaget b { position:absolute; bottom:4vh; color:#ff1f1f; font-size:18vw; -webkit-text-stroke:2px #fff; }
+  @keyframes nyosor { 0%{transform:scale(.05)} 18%{transform:scale(1)} 100%{transform:scale(1.35)} }
+  @keyframes getar { 0%{transform:translate(8px,-6px)} 33%{transform:translate(-9px,4px)} 66%{transform:translate(5px,8px)} 100%{transform:translate(-6px,-8px)} }
+
+  body.kena { background:#ff9ad5; }
+  .hujan { position:fixed; top:-60px; pointer-events:none; font-weight:bold; animation:jatuh linear forwards; z-index:1; }
+  @keyframes jatuh { to { transform:translateY(115vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+
+<h1 id="judul"><span>H</span><span>i</span><span>h</span><span>u</span></h1>
+<p id="pesan">Website ini biasa aja kok. Cuma... jangan pencet tombolnya ya.</p>
+<button id="tombol">Jangan dipencet 🙅</button>
+
+<div id="kaget">
+  <svg viewBox="0 0 200 200">
+    <ellipse cx="100" cy="100" rx="78" ry="90" fill="#e9f0dc"/>
+    <ellipse cx="68" cy="72" rx="26" ry="30" fill="#111"/>
+    <ellipse cx="134" cy="70" rx="22" ry="34" fill="#111"/>
+    <circle cx="70" cy="76" r="7" fill="#ff1f1f"/>
+    <circle cx="132" cy="68" r="4" fill="#ff1f1f"/>
+    <path d="M45 128 Q100 108 155 128 Q145 190 100 188 Q55 190 45 128Z" fill="#300"/>
+    <path d="M48 128 l10 20 9-24 11 22 11-25 11 24 12-25 10 24 11-22 9 20 10-15" fill="#fff"/>
+    <path d="M60 172 l10-17 10 24 11-20 11 23 11-23 10 19 10-24 8 16" fill="#fff"/>
+    <path d="M40 35 l20 15 M165 30 l-22 16 M100 10 l-5 25 8 10" stroke="#333" stroke-width="3" fill="none"/>
+  </svg>
+  <b>HIHUUU!!</b>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const tombol = $('tombol'), pesan = $('pesan'), judul = $('judul'), kaget = $('kaget');
+const ejekan = ["Eits, gak kena! 😜", "Lambat banget sih 🐌", "Dibilang jangan! 😤", "Ya udah deh... pencet aja 😔"];
+let kabur = 0, terakhirKabur = 0, hujanJalan, audio;
+
+function larikan() {
+  if (kabur >= ejekan.length) return;
+  tombol.classList.add('kabur');
+  tombol.textContent = ejekan[kabur++];
+  terakhirKabur = Date.now();
+  tombol.style.left = Math.random() * Math.max(0, innerWidth - tombol.offsetWidth - 10) + 'px';
+  tombol.style.top  = Math.random() * Math.max(0, innerHeight - tombol.offsetHeight - 10) + 'px';
+}
+tombol.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') larikan(); });
+tombol.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') larikan(); });
+tombol.addEventListener('click', () => {
+  if (Date.now() - terakhirKabur < 400) return;
+  if (kabur < ejekan.length) larikan(); else jumpscare();
+});
+
+// suara dibuat langsung oleh browser, tidak butuh file audio
+function nada(tipe, dari, ke, mulai, lama, volume) {
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + mulai;
+  o.type = tipe;
+  o.frequency.setValueAtTime(dari, t);
+  o.frequency.exponentialRampToValueAtTime(ke, t + lama);
+  g.gain.setValueAtTime(volume, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + lama);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + lama);
+}
+function siapkanAudio() {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+}
+
+function jumpscare() {
+  siapkanAudio();
+  if (audio) {
+    nada('sawtooth', 900, 1800, 0, 1.5, .25);
+    nada('square', 650, 120, 0, 1.6, .2);
+    nada('sawtooth', 1230, 400, .05, 1.4, .2);
+  }
+  if (navigator.vibrate) navigator.vibrate([300, 80, 600]);
+  kaget.classList.add('aktif');
+  setTimeout(kenaTroll, 1900);
+}
+
+function kenaTroll() {
+  kaget.classList.remove('aktif');
+  document.body.classList.add('kena');
+  pesan.innerHTML = "<b>WKWKWK KENA TROLL! 🤣</b><br>Kaget ya? Muka kamu pasti lucu banget tadi.";
+  tombol.className = ''; tombol.removeAttribute('style');
+  tombol.textContent = "Ulangi lagi 😈";
+  tombol.onclick = () => location.reload();
+  kabur = ejekan.length; terakhirKabur = 0;
+  // ganti handler lama supaya tidak jumpscare lagi
+  jumpscare = () => {};
+  if (audio) [523, 392, 330, 196].forEach((f, i) => nada('triangle', f, f * .9, i * .25, .3, .3));
+  hujanJalan = setInterval(hujan, 120);
+}
+
+function hujan() {
+  const s = document.createElement('span');
+  const isi = ['Hihu', '🤣', '🤪', '🤡', '🍌', 'wkwk'];
+  s.className = 'hujan';
+  s.textContent = isi[Math.random() * isi.length | 0];
+  s.style.left = Math.random() * 95 + 'vw';
+  s.style.fontSize = 20 + Math.random() * 40 + 'px';
+  s.style.color = `hsl(${Math.random() * 360},80%,40%)`;
+  s.style.animationDuration = 2 + Math.random() * 3 + 's';
+  document.body.appendChild(s);
+  setTimeout(() => s.remove(), 5000);
+}
+
+judul.addEventListener('click', () => {
+  siapkanAudio();
+  if (audio) nada('sine', 300, 900, 0, .2, .3);
+  judul.classList.remove('penyet'); void judul.offsetWidth; judul.classList.add('penyet');
+});
+</script>
+</body>
+</html>
